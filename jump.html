@@ -46,15 +46,24 @@ function hud(){$('stage').textContent='STAGE '+stage;$('life').textContent='♥ 
 function spawn(){p={x:40,y:274,vx:0,vy:0,w:24,h:32,ground:true,face:1};cam=0;inv=90;queued=false}
 const themes=['草原','海岸','山岳','夜景の街','峡谷','夕焼けの海','江戸の町','ギリシャ','中華の山里','サバンナ','雪山'];let lifts=[],groundEnd=306,theme=0,runTheme=0,coinCount=0,terrain=0;
 function level(){resetWeather();blocks=[];enemies=[];coins=[];lifts=[];theme=(runTheme+stage-1)%themes.length;
-const d=Math.min(stage+4,15),count=Math.min(16,9+Math.floor(stage/2)+Math.floor(Math.random()*3)),rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-terrain=rand(0,5);let x=0,y=306,previousLift=false;const guaranteedLift=rand(1,3);for(let i=0;i<count;i++){const final=i===count-1,w=i===0?rand(155,210):final?210:Math.max(62,(terrain===1?rand(100,150):terrain===3&&i%2?rand(95,145):terrain===5?rand(155,245):rand(115,230))-d*5);blocks.push([x,y,w,360-y]);coins.push({x:x+w*.5,y:y-36,taken:false});
-if(i>0&&!final&&w>=105&&Math.random()<.62){const type=rand(1,Math.min(3,stage+2));enemies.push({x:x+rand(32,w-33),y:y-24,base:y-24,w:25,h:24,lo:x+8,hi:x+w-33,v:(Math.random()<.5?1:-1)*Math.min(3.2,1.4+stage*.15),dead:false,type,phase:Math.random()*6.28})}
-if(final){groundEnd=y;goal=x+w-75;break}
-const maxRise=Math.min(105,45+d*4),maxDrop=Math.min(110,50+d*4);let delta=rand(30,Math.max(30,Math.random()<.5?maxRise:maxDrop))*(Math.random()<.5?-1:1);if(terrain===0)delta=i<count/2?-maxRise:maxDrop;else if(terrain===2)delta=i%2?-maxRise:maxDrop;else if(terrain===4)delta=i%4<2?-maxRise:maxDrop;else if(terrain===5)delta=rand(-35,35);if(y>260)delta=-Math.abs(delta);if(y<185)delta=Math.abs(delta);let ny=clamp(y+delta,145,306);const rise=y-ny;
-let gap=terrain===1?rand(85,125):terrain===3?rand(145,185):rand(105+d*2,145+d*3);const moving=i===guaranteedLift||(!previousLift&&Math.random()<(terrain===3?.75:terrain===1?.12:.30));previousLift=moving;
-if(moving){gap=rand(195,Math.min(240,205+d*3));const bw=Math.max(50,rand(65,88)-Math.floor(d*1.5)),b=[x+w+gap/2-bw/2,(y+ny)/2-8,bw,14];b.lift=true;b.base=b[1];b.phase=Math.random()*6.28;b.amp=Math.min(44,18+d*2);blocks.push(b);lifts.push(b);coins.push({x:b[0]+bw/2,y:b[1]-28,lift:b,taken:false})}else{const flight=(13.4+Math.sqrt(Math.max(0,13.4**2-2*.48*Math.max(0,rise))))/.48;gap=Math.min(gap,Math.floor(flight*4.8-55));if(Math.random()<.27){const hx=x+w+gap/2-12;enemies.push({x:hx,y:365,w:25,h:24,lo:hx,hi:hx,v:0,dead:false,type:4,phase:Math.random()*6.28})}}
-if(!moving&&terrain===4&&gap>=120&&i%2===0){let bw=48,b=[x+w+gap/2-bw/2,(y+ny)/2-18,bw,14];blocks.push(b);coins.push({x:b[0]+bw/2,y:b[1]-28,taken:false})}if(terrain===5&&w>=145&&y>=230){let b=[x+35,y-80,65,14];blocks.push(b);coins.push({x:b[0]+32,y:b[1]-28,taken:false})}x+=w+gap;y=ny}
-spawn();state='play';$('msg').textContent='STAGE '+stage+' — '+themes[theme]+' / '+['山越え','連続小足場','上下段差','リフト峡谷','空中足場','二段コース'][terrain];hud()}
+const d=Math.min(stage+4,15),rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));let x=0,y=306;
+function block(x,y,w,h,kind){const b=[x,y,w,h];b.kind=kind;blocks.push(b);return b}
+function coin(x,y){coins.push({x,y,taken:false})}
+function ground(w,enemy=false){block(x,y,w,360-y);coin(x+w/2,y-36);if(enemy&&w>=130&&Math.random()<.55){let type=rand(1,3);enemies.push({x:x+w/2,y:y-24,base:y-24,w:25,h:24,lo:x+8,hi:x+w-33,v:1.5,dead:false,type,phase:Math.random()*6.28})}x+=w}
+function platform(px,py,w){block(px,py,w,14,'brick');coin(px+w/2,py-28)}
+ground(190);
+let modules=[0,1,2,3,4,5,6,7];for(let i=modules.length-1;i>0;i--){let j=rand(0,i);[modules[i],modules[j]]=[modules[j],modules[i]]}for(let i=0;i<Math.min(5,Math.floor(stage/2));i++)modules.push(rand(0,7));
+for(const m of modules){y=306;
+if(m===0){let w=rand(210,300);block(x+30,224,w-60,30,'brick');ground(w); }
+else if(m===1){ground(90);let sx=x-48;block(sx,294,32,12,'spring');let gap=rand(85,115);platform(x+gap-10,155,100);x+=gap+90;ground(110)}
+else if(m===2){let start=x;ground(240);platform(start+20,245,58);platform(start+92,184,58);platform(start+164,123,65);block(x,105,65,255,'wall');coin(x+32,77);x+=65;ground(125)}
+else if(m===3){ground(rand(120,180));x+=rand(85,Math.min(145,105+d*3));ground(rand(110,170),true)}
+else if(m===4){let start=x;ground(310,true);platform(start+30,237,65);platform(start+110,180,65);platform(start+190,180,65);platform(start+265,237,45)}
+else if(m===5){for(let k=0;k<5;k++){y=306- Math.min(k,4-k)*42;ground(rand(55,85))}y=306}
+else if(m===6){ground(85);let gap=205+Math.min(25,d),b=block(x+gap/2-35,260,70,14,'lift');b.lift=true;b.base=b[1];b.phase=Math.random()*6.28;b.amp=32;lifts.push(b);coins.push({x:b[0]+35,y:b[1]-28,lift:b,taken:false});x+=gap;ground(110)}
+else{ground(90);for(let k=0;k<3;k++){x+=rand(65,95);y=306-(k%2)*45;ground(rand(65,90))}y=306;ground(90)}
+}
+y=306;groundEnd=y;ground(210);goal=x-75;spawn();state='play';$('msg').textContent='STAGE '+stage+' — '+themes[theme];hud()}
 function reset(){clearTimeout(advanceTimer);advanceTimer=null;stopMusic();runTheme=Math.floor(Math.random()*themes.length);stage=1;life=3;score=0;coinCount=0;keys={};touch={};level();state='ready';$('start').hidden=false;$('msg').textContent='スタートを押してね！'}
 function pressed(k){return keys[k]||Object.values(touch).includes(k)}
 function key(e,on){const k={ArrowLeft:'left',ArrowRight:'right',' ':'jump',ArrowUp:'jump'}[e.key];if(!k)return;if(!on){keys[k]=false;return}if(state!=='play'||e.target.tagName==='INPUT')return;e.preventDefault();if(!keys[k]&&k==='jump')queued=true;keys[k]=true}
@@ -66,6 +75,7 @@ function hurt(reason){fx(reason);life--;hud();if(!life){state='lose';stopMusic()
 function overlap(a,b){return a.x+a.w>b.x&&a.x<b.x+b.w&&a.y+a.h>b.y&&a.y<b.y+b.h}
 function tick(){if(state!=='play')return;if(inv>0)inv--;for(const b of lifts){const oldY=b[1];b.phase+=.025+Math.min(stage,12)*.001;b[1]=b.base+Math.sin(b.phase)*b.amp;if(p.ground&&Math.abs(p.y+p.h-oldY)<2&&p.x+p.w>b[0]&&p.x<b[0]+b[2])p.y+=b[1]-oldY}for(const c of coins)if(c.lift)c.y=c.lift[1]-28;const dir=Number(!!pressed('right'))-Number(!!pressed('left'));p.vx=dir*4.8;if(dir)p.face=dir;if(queued&&p.ground){p.vy=-13.4;p.ground=false;fx('jump')}queued=false;p.x=Math.max(0,Math.min(goal+35,p.x+p.vx));for(const [x,y,w,h] of blocks){if(overlap(p,{x,y,w,h})){if(p.vx>0)p.x=x-p.w;else if(p.vx<0)p.x=x+w}}
 const old=p.y;p.vy+=.48;p.y+=p.vy;p.ground=false;for(const [x,y,w,h] of blocks){if(overlap(p,{x,y,w,h})){if(p.vy>=0&&old+p.h<=y+1){p.y=y-p.h;p.vy=0;p.ground=true}else if(p.vy<0&&old>=y+h-1){p.y=y+h;p.vy=0}}}
+if(p.ground&&blocks.some(b=>b.kind==='spring'&&Math.abs(p.y+p.h-b[1])<2&&p.x+p.w>b[0]&&p.x<b[0]+b[2])){p.vy=-18.8;p.ground=false;fx('jump')}
 for(const e of enemies){if(e.dead)continue;const oldEnemyY=e.y;e.phase+=.055+Math.min(stage,12)*.003;if(e.type===2)e.y=e.base-Math.max(0,Math.sin(e.phase))*48;else if(e.type===3)e.y=e.base-87+Math.sin(e.phase)*25;else if(e.type===4)e.y=365-Math.max(0,Math.sin(e.phase*.65))*165;e.x+=e.v;if(e.x<e.lo||e.x>e.hi){e.x=Math.max(e.lo,Math.min(e.hi,e.x));e.v*=-1}if(overlap(p,e)){if(p.vy>0&&old+p.h<=oldEnemyY+5){e.dead=true;p.y=e.y-p.h;p.vy=-9;score+=200;fx('stomp');hud()}else if(inv===0){hurt('hit');return}}}
 for(const c of coins){if(!c.taken&&Math.hypot(p.x+12-c.x,p.y+16-c.y)<24){c.taken=true;score+=100;coinCount++;if(coinCount%20===0){life++;fx('up');$('msg').textContent='1 UP！ ライフ '+life}else fx('coin');hud()}}
 updateWeather();if(state!=='play')return;if(p.y>410){hurt('fall');return}if(p.x>=goal&&p.ground){state='clear';score+=1000;hud();stopMusic();fx('clear');$('msg').textContent='STAGE '+stage+' CLEAR！';advanceTimer=setTimeout(advance,1500)}cam=Math.max(0,Math.min(goal-575,p.x-190))}
@@ -100,7 +110,7 @@ case 8:r(2,8,21,12,'#3d9c62');r(12,3,12,12,'#63b94b');r(14,0,3,5,'#e9c35b');r(21
 case 9:r(1,10,18,10,'#d9a247');r(12,2,12,18,'#a65f2d');r(15,5,10,12,'#f0c46b');r(1,4,3,9,'#a65f2d');eye(18,7);r(4,20,4,4,'#ac7638');r(16,20,4,4,'#ac7638');break;
 case 10:r(6,1,13,11,'#f4faff');r(3,11,19,12,'#e2edf5');r(5,0,15,3,'#46586a');r(8,4,2,3,'#253342');r(15,4,2,3,'#253342');r(12,7,6,2,'#e38b35');r(4,11,17,3,'#ce4b52');r(12,17,2,3,'#46586a');break;
 }}
-function draw(){background();g.save();g.translate(-Math.round(cam),0);for(const b of blocks){const [x,y,w,h]=b;if(b.lift){rect(x+w/2-2,b.base-b.amp-10,4,b.amp*2+35,'#a4b8c188');rect(x,y,w,h,'#405b72');rect(x,y,w,4,'#e9ce72');for(let a=x+5;a<x+w-5;a+=16)rect(a,y+7,8,4,'#d6e3ec');continue}rect(x,y,w,h,theme===10?'#879bad':theme===9?'#b38a52':theme===7?'#c5b9a4':theme===3?'#384458':theme===1||theme===5?'#ba935b':'#855032');rect(x,y,w,8,theme===10?'#e8f3ff':theme===9?'#d8b86c':theme===7?'#f2e9d9':'#4b9b35');rect(x,y,w,3,theme===10?'#ffffff':theme===9?'#eed28b':theme===7?'#fff9ee':'#91cf51');for(let a=x+5;a<x+w-5;a+=24)rect(a,y+13,10,4,'#a76d42')}
+function draw(){background();g.save();g.translate(-Math.round(cam),0);for(const b of blocks){const [x,y,w,h]=b;if(b.kind==='spring'){rect(x,y,w,4,'#ffdc54');rect(x+4,y+4,w-8,4,'#e14b47');rect(x+2,y+8,w-4,4,'#9ba9bb');continue}if(b.kind==='brick'||b.kind==='wall'){rect(x,y,w,h,'#8e5944');for(let yy=0;yy<h;yy+=14){rect(x,y+yy,w,2,'#d49b70');for(let xx=yy%28?8:0;xx<w;xx+=18)rect(x+xx,y+yy,2,Math.min(14,h-yy),'#553b37')}continue}if(b.lift){rect(x+w/2-2,b.base-b.amp-10,4,b.amp*2+35,'#a4b8c188');rect(x,y,w,h,'#405b72');rect(x,y,w,4,'#e9ce72');for(let a=x+5;a<x+w-5;a+=16)rect(a,y+7,8,4,'#d6e3ec');continue}rect(x,y,w,h,theme===10?'#879bad':theme===9?'#b38a52':theme===7?'#c5b9a4':theme===3?'#384458':theme===1||theme===5?'#ba935b':'#855032');rect(x,y,w,8,theme===10?'#e8f3ff':theme===9?'#d8b86c':theme===7?'#f2e9d9':'#4b9b35');rect(x,y,w,3,theme===10?'#ffffff':theme===9?'#eed28b':theme===7?'#fff9ee':'#91cf51');for(let a=x+5;a<x+w-5;a+=24)rect(a,y+13,10,4,'#a76d42')}
 for(const c of coins){if(c.taken)continue;rect(c.x-7,c.y-9,14,18,'#b17b17');rect(c.x-5,c.y-11,10,22,'#ffcf36');rect(c.x-3,c.y-7,3,12,'#fff1a1')}
 for(const e of enemies){if(!e.dead)drawEnemy(e)}
 rect(goal+15,groundEnd-101,5,101,'#eee');rect(goal+20,groundEnd-99,45,28,'#f44d4d');rect(goal+25,groundEnd-93,12,12,'#fff');
