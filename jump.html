@@ -33,6 +33,9 @@ ground(190);
 const count=18+Math.min(18,stage*2)+rand(0,7);
 let prevY=306;
 for(let k=0;k<count;k++){
+ if(k===Math.floor(count/2)){
+ y=prevY;ground(150);const edge=x;block(edge-32,y-12,32,12,'spring');const wide=rand(295,315);x+=wide;ground(180);prevY=y;continue;
+ }
  const oldX=x,oldY=prevY;
  let gap=rand(0,100)<45?0:rand(45,Math.min(135,85+d*4));
  let ny=Math.max(105,Math.min(306,oldY+rand(-85,85)));
