@@ -30,17 +30,33 @@ function coin(x,y){coins.push({x,y,taken:false})}
 function ground(w){block(x,y,w,360-y);coin(x+w/2,y-36);x+=w}
 function platform(px,py,w){block(px,py,w,14,'brick');coin(px+w/2,py-28)}
 ground(190);
-let modules=[0,1,2,3,4,5,6,7];for(let i=modules.length-1;i>0;i--){let j=rand(0,i);[modules[i],modules[j]]=[modules[j],modules[i]]}for(let i=0;i<Math.min(5,Math.floor(stage/2));i++)modules.push(rand(0,7));
-for(const m of modules){y=306;
-if(m===0){let w=rand(210,300);block(x+30,224,w-60,30,'brick');ground(w); }
-else if(m===1){ground(90);let sx=x-48;block(sx,294,32,12,'spring');let gap=rand(85,115);platform(x+gap-10,155,100);x+=gap+90;ground(110)}
-else if(m===2){let start=x;ground(240);platform(start+20,245,58);platform(start+92,184,58);platform(start+164,123,65);block(x,105,65,255,'wall');coin(x+32,77);x+=65;ground(125)}
-else if(m===3){ground(rand(120,180));x+=rand(85,Math.min(145,105+d*3));ground(rand(110,170),true)}
-else if(m===4){let start=x;ground(310,true);platform(start+30,237,65);platform(start+110,180,65);platform(start+190,180,65);platform(start+265,237,45)}
-else if(m===5){for(let k=0;k<5;k++){y=306- Math.min(k,4-k)*42;ground(rand(55,85))}y=306}
-else if(m===6){ground(85);let gap=205+Math.min(25,d),b=block(x+gap/2-35,260,70,14,'lift');b.lift=true;b.base=b[1];b.phase=Math.random()*6.28;b.amp=32;lifts.push(b);coins.push({x:b[0]+35,y:b[1]-28,lift:b,taken:false});x+=gap;ground(110)}
-else{ground(90);for(let k=0;k<3;k++){x+=rand(65,95);y=306-(k%2)*45;ground(rand(65,90))}y=306;ground(90)}
+const count=18+Math.min(18,stage*2)+rand(0,7);
+let prevY=306;
+for(let k=0;k<count;k++){
+ const oldX=x,oldY=prevY;
+ let gap=rand(0,100)<45?0:rand(45,Math.min(135,85+d*4));
+ let ny=Math.max(105,Math.min(306,oldY+rand(-85,85)));
+ if(k%5===4)ny=Math.min(306,oldY+rand(20,85));
+ let rise=oldY-ny;
+ if(gap&&rise>0){const flight=(13.4+Math.sqrt(13.4**2-2*.48*rise))/.48;gap=Math.min(gap,Math.floor(flight*4.8-48))}
+ if(Math.random()<.13&&k>0){gap=rand(175,215);ny=Math.max(140,Math.min(306,oldY+rand(-40,40)));let b=block(x+gap/2-34,(oldY+ny)/2-8,68,14,'lift');b.lift=true;b.base=b[1];b.phase=Math.random()*6.28;b.amp=rand(18,30);lifts.push(b);coins.push({x:b[0]+34,y:b[1]-28,lift:b,taken:false})}
+ x+=gap;y=ny;
+ let w=rand(Math.max(62,105-d*3),rand(145,260));
+ if(Math.random()<.19&&y>=220)w=rand(190,330);
+ let bx=x;ground(w);prevY=y;
+ if(y>=200&&w>=155&&Math.random()<.34){
+ let roofY=y-rand(67,95),roofX=bx+rand(24,48),roofW=w-(roofX-bx)-rand(25,45);
+ block(roofX,roofY,roofW,rand(12,23),'brick');
+ if(roofY>=100&&Math.random()<.6)platform(roofX+rand(0,20),roofY-rand(45,65),rand(38,65));
+ }else if(y>=170&&Math.random()<.48){
+ let py=y-rand(48,80),px=bx+rand(8,Math.max(8,w-65));
+ platform(px,py,rand(38,60));
+ if(py>=105&&w>=125&&Math.random()<.55)platform(Math.min(bx+w-45,px+rand(45,65)),py-rand(42,60),45);
+ }
+ if(y>=240&&w>=140&&Math.random()<.15){let sx=bx+rand(35,w-65);if(!blocks.some(b=>b.kind&&b[0]<sx+32&&b[0]+b[2]>sx))block(sx,y-12,32,12,'spring')}
+ if(gap>=100&&gap<=135&&Math.random()<.3&&!blocks.some(b=>b.lift&&b[0]>=oldX&&b[0]<bx))platform(oldX+gap/2-20,(oldY+y)/2-12,40);
 }
+while(prevY<245){y=Math.min(306,prevY+65);ground(rand(85,130));prevY=y}
 y=306;groundEnd=y;const finish=x;ground(210);goal=x-75;
 const safe=blocks.filter(b=>!b.kind&&b[0]>=190&&b[0]+b[2]<=finish&&b[2]>=90&&!blocks.some(q=>q.kind==='spring'&&q[0]>=b[0]&&q[0]<b[0]+b[2]));
 const candidates=safe.filter(b=>!blocks.some(q=>q.kind==='brick'&&q[0]<b[0]+b[2]&&q[0]+q[2]>b[0]&&b[1]-(q[1]+q[3])<90&&q[1]<b[1]));
