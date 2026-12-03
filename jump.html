@@ -49,7 +49,7 @@ function level(){resetWeather();blocks=[];enemies=[];coins=[];lifts=[];theme=(ru
 const d=Math.min(stage+4,15),rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));let x=0,y=306;
 function block(x,y,w,h,kind){const b=[x,y,w,h];b.kind=kind;blocks.push(b);return b}
 function coin(x,y){coins.push({x,y,taken:false})}
-function ground(w,enemy=false){block(x,y,w,360-y);coin(x+w/2,y-36);if(enemy&&w>=130&&Math.random()<.55){let type=rand(1,3);enemies.push({x:x+w/2,y:y-24,base:y-24,w:25,h:24,lo:x+8,hi:x+w-33,v:1.5,dead:false,type,phase:Math.random()*6.28})}x+=w}
+function ground(w){block(x,y,w,360-y);coin(x+w/2,y-36);x+=w}
 function platform(px,py,w){block(px,py,w,14,'brick');coin(px+w/2,py-28)}
 ground(190);
 let modules=[0,1,2,3,4,5,6,7];for(let i=modules.length-1;i>0;i--){let j=rand(0,i);[modules[i],modules[j]]=[modules[j],modules[i]]}for(let i=0;i<Math.min(5,Math.floor(stage/2));i++)modules.push(rand(0,7));
@@ -63,7 +63,12 @@ else if(m===5){for(let k=0;k<5;k++){y=306- Math.min(k,4-k)*42;ground(rand(55,85)
 else if(m===6){ground(85);let gap=205+Math.min(25,d),b=block(x+gap/2-35,260,70,14,'lift');b.lift=true;b.base=b[1];b.phase=Math.random()*6.28;b.amp=32;lifts.push(b);coins.push({x:b[0]+35,y:b[1]-28,lift:b,taken:false});x+=gap;ground(110)}
 else{ground(90);for(let k=0;k<3;k++){x+=rand(65,95);y=306-(k%2)*45;ground(rand(65,90))}y=306;ground(90)}
 }
-y=306;groundEnd=y;ground(210);goal=x-75;spawn();state='play';$('msg').textContent='STAGE '+stage+' — '+themes[theme];hud()}
+y=306;groundEnd=y;const finish=x;ground(210);goal=x-75;
+const safe=blocks.filter(b=>!b.kind&&b[0]>=190&&b[0]+b[2]<=finish&&b[2]>=90&&!blocks.some(q=>q.kind==='spring'&&q[0]>=b[0]&&q[0]<b[0]+b[2]));
+const candidates=safe.filter(b=>!blocks.some(q=>q.kind==='brick'&&q[0]<b[0]+b[2]&&q[0]+q[2]>b[0]&&b[1]-(q[1]+q[3])<90&&q[1]<b[1]));
+const pool=candidates.length>=3?candidates:safe;let lastX=-1000,idx=0;for(const b of pool){if(b[0]-lastX<155)continue;const [bx,by,bw]=b;const type=1+idx%3;enemies.push({x:bx+bw/2-12,y:by-24,base:by-24,w:25,h:24,lo:bx+8,hi:bx+bw-33,v:(idx%2?1:-1)*1.5,dead:false,type,phase:Math.random()*6.28});lastX=bx;idx++}
+const floors=blocks.filter(b=>!b.kind).sort((a,b)=>a[0]-b[0]);let holeCount=0;for(let k=1;k<floors.length;k++){let left=floors[k-1],right=floors[k],edge=left[0]+left[2],gap=right[0]-edge;if(gap>=80&&gap<=150&&!blocks.some(b=>b.kind&&b[0]<right[0]&&b[0]+b[2]>edge)){if(holeCount++%3===0){let hx=edge+gap/2-12;enemies.push({x:hx,y:365,w:25,h:24,lo:hx,hi:hx,v:0,dead:false,type:4,phase:Math.random()*6.28})}}}
+spawn();state='play';$('msg').textContent='STAGE '+stage+' — '+themes[theme];hud()}
 function reset(){clearTimeout(advanceTimer);advanceTimer=null;stopMusic();runTheme=Math.floor(Math.random()*themes.length);stage=1;life=3;score=0;coinCount=0;keys={};touch={};level();state='ready';$('start').hidden=false;$('msg').textContent='スタートを押してね！'}
 function pressed(k){return keys[k]||Object.values(touch).includes(k)}
 function key(e,on){const k={ArrowLeft:'left',ArrowRight:'right',' ':'jump',ArrowUp:'jump'}[e.key];if(!k)return;if(!on){keys[k]=false;return}if(state!=='play'||e.target.tagName==='INPUT')return;e.preventDefault();if(!keys[k]&&k==='jump')queued=true;keys[k]=true}
